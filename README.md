@@ -53,6 +53,7 @@ The integration tests start a real PostgreSQL with Testcontainers when Docker is
 - Requests use a dedicated `ProductRequest` without an `id`, so clients cannot overwrite other products (mass assignment).
 - Orders only accept product ids and quantities. Prices and totals are calculated on the server, so a client cannot choose what it pays.
 - Placing an order locks the product rows until it finishes, so two orders at the same time cannot both take the last unit.
+- Updating a product needs the `version` it was read with. If it was sold or edited meanwhile, the API answers 409 instead of overwriting the stock.
 - Every push runs:
   - **CodeQL** and **Semgrep** (OWASP Top 10 rules) for static code analysis
   - **Gitleaks** to catch committed secrets
