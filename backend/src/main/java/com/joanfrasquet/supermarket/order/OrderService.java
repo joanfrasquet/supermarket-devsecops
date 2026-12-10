@@ -9,6 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -43,7 +44,11 @@ public class OrderService {
     @Transactional
     public OrderResponse create(OrderRequest request) {
         CustomerOrder order = new CustomerOrder(Instant.now(clock));
-        for (OrderRequest.Line requested : request.lines()) {
+        // Always lock products in the same order, or two orders could wait for each other forever
+        List<OrderRequest.Line> lines = request.lines().stream()
+                .sorted(Comparator.comparing(OrderRequest.Line::productId))
+                .toList();
+        for (OrderRequest.Line requested : lines) {
             Product product = productRepository.findByIdForUpdate(requested.productId())
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "Product " + requested.productId() + " not found"));
